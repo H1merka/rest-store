@@ -1,10 +1,14 @@
-from django.urls import path
-from .views import CartView, CartItemView
+from django.urls import include, path
+from rest_framework.routers import DefaultRouter
+
+from .views import CartView, CartItemViewSet
 
 app_name = "cart"
 
+router = DefaultRouter()
+router.register("items", CartItemViewSet, basename="cart-item")
+
 urlpatterns = [
     path("", CartView.as_view(), name="detail"),
-    path("items/", CartItemView.as_view(), name="item-add"),
-    path("items/<int:pk>/", CartItemView.as_view(), name="item-detail"),
+    path("", include(router.urls)),
 ]
