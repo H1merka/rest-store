@@ -2,11 +2,11 @@ from decimal import Decimal
 
 from django.contrib.auth import get_user_model
 from django.test import TestCase
+from products.models import Product
 from rest_framework.exceptions import ValidationError
 
 from cart.models import Cart, CartProduct
 from cart.services import add_to_cart, get_or_create_cart, update_cart_item
-from products.models import Product
 
 User = get_user_model()
 
@@ -14,14 +14,21 @@ User = get_user_model()
 class CartServicesTestBase(TestCase):
     def setUp(self):
         self.user = User.objects.create_user(
-            username="buyer", email="buyer@example.com", password="pass12345",
+            username="buyer",
+            email="buyer@example.com",
+            password="pass12345",
         )
         self.other_user = User.objects.create_user(
-            username="other", email="other@example.com", password="pass12345",
+            username="other",
+            email="other@example.com",
+            password="pass12345",
         )
         self.product = Product.objects.create(
-            name="Ноутбук", description="Хороший",
-            price=Decimal("50000.00"), stock=10, is_active=True,
+            name="Ноутбук",
+            description="Хороший",
+            price=Decimal("50000.00"),
+            stock=10,
+            is_active=True,
         )
 
 
@@ -52,7 +59,8 @@ class AddToCartTests(CartServicesTestBase):
         self.assertEqual(item.quantity, 5)
         self.assertEqual(
             CartProduct.objects.filter(
-                cart__user=self.user, product=self.product,
+                cart__user=self.user,
+                product=self.product,
             ).count(),
             1,
         )
@@ -72,7 +80,7 @@ class AddToCartTests(CartServicesTestBase):
     def test_reject_when_sum_exceeds_stock(self):
         add_to_cart(self.user, self.product, 8)
         with self.assertRaises(ValidationError):
-            add_to_cart(self.user, self.product, 5)  
+            add_to_cart(self.user, self.product, 5)
 
     def test_product_isolation_between_users(self):
         add_to_cart(self.user, self.product, 2)

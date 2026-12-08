@@ -2,11 +2,11 @@ from decimal import Decimal
 
 from django.contrib.auth import get_user_model
 from django.urls import reverse
+from products.models import Product
 from rest_framework import status
 from rest_framework.test import APITestCase
 
 from cart.models import CartProduct
-from products.models import Product
 
 User = get_user_model()
 
@@ -14,18 +14,28 @@ User = get_user_model()
 class CartApiTestBase(APITestCase):
     def setUp(self):
         self.user = User.objects.create_user(
-            username="buyer", email="buyer@example.com", password="pass12345",
+            username="buyer",
+            email="buyer@example.com",
+            password="pass12345",
         )
         self.other_user = User.objects.create_user(
-            username="other", email="other@example.com", password="pass12345",
+            username="other",
+            email="other@example.com",
+            password="pass12345",
         )
         self.product = Product.objects.create(
-            name="Ноутбук", description="Хороший",
-            price=Decimal("50000.00"), stock=10, is_active=True,
+            name="Ноутбук",
+            description="Хороший",
+            price=Decimal("50000.00"),
+            stock=10,
+            is_active=True,
         )
         self.other_product = Product.objects.create(
-            name="Мышь", description="Простая",
-            price=Decimal("1000.00"), stock=5, is_active=True,
+            name="Мышь",
+            description="Простая",
+            price=Decimal("1000.00"),
+            stock=5,
+            is_active=True,
         )
 
 
@@ -43,28 +53,40 @@ class CartDetailApiTests(CartApiTestBase):
 
     def test_cart_with_items_and_total(self):
         self.client.force_authenticate(self.user)
-        self.client.post(reverse("cart:cart-item-list"), {
-            "product": self.product.pk, "quantity": 2,
-        })
-        self.client.post(reverse("cart:cart-item-list"), {
-            "product": self.other_product.pk, "quantity": 3,
-        })
+        self.client.post(
+            reverse("cart:cart-item-list"),
+            {
+                "product": self.product.pk,
+                "quantity": 2,
+            },
+        )
+        self.client.post(
+            reverse("cart:cart-item-list"),
+            {
+                "product": self.other_product.pk,
+                "quantity": 3,
+            },
+        )
 
         response = self.client.get(reverse("cart:detail"))
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(len(response.data["items"]), 2)
-        self.assertEqual(Decimal(response.data["total"]), Decimal("103000"))
+        self.assertEqual(Decimal(response.data["total"]), Decimal(103000))
 
     def test_cart_is_isolated_per_user(self):
         self.client.force_authenticate(self.user)
-        self.client.post(reverse("cart:cart-item-list"), {
-            "product": self.product.pk, "quantity": 1,
-        })
+        self.client.post(
+            reverse("cart:cart-item-list"),
+            {
+                "product": self.product.pk,
+                "quantity": 1,
+            },
+        )
 
         self.client.force_authenticate(self.other_user)
         response = self.client.get(reverse("cart:detail"))
         self.assertEqual(response.data["items"], [])
-        self.assertEqual(Decimal(response.data["total"]), Decimal("0"))
+        self.assertEqual(Decimal(response.data["total"]), Decimal(0))
 
 
 class CartItemCreateApiTests(CartApiTestBase):
@@ -73,62 +95,92 @@ class CartItemCreateApiTests(CartApiTestBase):
         self.url = reverse("cart:cart-item-list")
 
     def test_requires_auth(self):
-        response = self.client.post(self.url, {
-            "product": self.product.pk, "quantity": 1,
-        })
+        response = self.client.post(
+            self.url,
+            {
+                "product": self.product.pk,
+                "quantity": 1,
+            },
+        )
         self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
 
     def test_add_product_success(self):
         self.client.force_authenticate(self.user)
-        response = self.client.post(self.url, {
-            "product": self.product.pk, "quantity": 2,
-        })
+        response = self.client.post(
+            self.url,
+            {
+                "product": self.product.pk,
+                "quantity": 2,
+            },
+        )
         self.assertEqual(response.status_code, status.HTTP_201_CREATED)
         self.assertEqual(response.data["product"], self.product.pk)
         self.assertEqual(response.data["quantity"], 2)
         self.assertEqual(
-            CartProduct.objects.filter(cart__user=self.user).count(), 1,
+            CartProduct.objects.filter(cart__user=self.user).count(),
+            1,
         )
 
     def test_add_same_product_twice_sums_quantity(self):
         self.client.force_authenticate(self.user)
         self.client.post(self.url, {"product": self.product.pk, "quantity": 2})
-        response = self.client.post(self.url, {
-            "product": self.product.pk, "quantity": 3,
-        })
+        response = self.client.post(
+            self.url,
+            {
+                "product": self.product.pk,
+                "quantity": 3,
+            },
+        )
         self.assertEqual(response.status_code, status.HTTP_201_CREATED)
         self.assertEqual(response.data["quantity"], 5)
         self.assertEqual(
-            CartProduct.objects.filter(cart__user=self.user).count(), 1,
+            CartProduct.objects.filter(cart__user=self.user).count(),
+            1,
         )
 
     def test_reject_zero_quantity(self):
         self.client.force_authenticate(self.user)
-        response = self.client.post(self.url, {
-            "product": self.product.pk, "quantity": 0,
-        })
+        response = self.client.post(
+            self.url,
+            {
+                "product": self.product.pk,
+                "quantity": 0,
+            },
+        )
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
 
     def test_reject_quantity_above_stock(self):
         self.client.force_authenticate(self.user)
-        response = self.client.post(self.url, {
-            "product": self.product.pk, "quantity": 999,
-        })
+        response = self.client.post(
+            self.url,
+            {
+                "product": self.product.pk,
+                "quantity": 999,
+            },
+        )
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
 
     def test_reject_when_sum_exceeds_stock(self):
         self.client.force_authenticate(self.user)
         self.client.post(self.url, {"product": self.product.pk, "quantity": 8})
-        response = self.client.post(self.url, {
-            "product": self.product.pk, "quantity": 5,
-        })
+        response = self.client.post(
+            self.url,
+            {
+                "product": self.product.pk,
+                "quantity": 5,
+            },
+        )
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
 
     def test_reject_unknown_product(self):
         self.client.force_authenticate(self.user)
-        response = self.client.post(self.url, {
-            "product": 999999, "quantity": 1,
-        })
+        response = self.client.post(
+            self.url,
+            {
+                "product": 999999,
+                "quantity": 1,
+            },
+        )
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
 
 
@@ -193,7 +245,8 @@ class CartItemUpdateApiTests(CartApiTestBase):
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(response.data["quantity"], 7)
         self.assertEqual(
-            CartProduct.objects.get(pk=self.item_id).quantity, 7,
+            CartProduct.objects.get(pk=self.item_id).quantity,
+            7,
         )
 
     def test_change_quantity_to_zero_rejected(self):
@@ -233,7 +286,8 @@ class CartItemDeleteApiTests(CartApiTestBase):
         )
         self.client.delete(self.url)
         self.assertEqual(
-            CartProduct.objects.filter(cart__user=self.user).count(), 1,
+            CartProduct.objects.filter(cart__user=self.user).count(),
+            1,
         )
 
     def test_other_user_cannot_delete(self):

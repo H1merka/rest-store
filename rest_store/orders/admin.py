@@ -1,4 +1,5 @@
 from django.contrib import admin
+
 from .models import Order, OrderProduct
 
 
@@ -7,6 +8,7 @@ class OrderProductInline(admin.TabularInline):
     extra = 0
     can_delete = False
     readonly_fields = ("product", "product_name", "price", "quantity")
+
 
 @admin.register(Order)
 class OrderAdmin(admin.ModelAdmin):

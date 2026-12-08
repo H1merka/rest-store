@@ -1,11 +1,11 @@
 from decimal import Decimal
 
-from django.db import transaction
-from rest_framework.exceptions import ValidationError
-
 from cart.models import Cart
+from django.db import transaction
 from products.models import Product
-from users.models import User, BalanceTransaction
+from rest_framework.exceptions import ValidationError
+from users.models import BalanceTransaction, User
+
 from .models import Order, OrderProduct
 from .notifications import notify_order_created
 
@@ -22,18 +22,15 @@ def checkout(user: User) -> Order:
 
         product_ids = [i.product_id for i in items]
         locked_products = {
-            p.pk: p for p in Product.objects
-            .select_for_update()
-            .filter(pk__in=product_ids)
+            p.pk: p
+            for p in Product.objects.select_for_update().filter(pk__in=product_ids)
         }
 
-        total = Decimal("0")
+        total = Decimal(0)
         for item in items:
             product = locked_products[item.product_id]
             if not product.is_active:
-                raise ValidationError(
-                    f"Товар «{product.name}» недоступен."
-                )
+                raise ValidationError(f"Товар «{product.name}» недоступен.")
             if product.stock < item.quantity:
                 raise ValidationError(
                     f"«{product.name}»: на складе {product.stock}, "
@@ -53,16 +50,18 @@ def checkout(user: User) -> Order:
             total=total,
             status=Order.Status.PAID,
         )
-        OrderProduct.objects.bulk_create([
-            OrderProduct(
-                order=order,
-                product=locked_products[item.product_id],
-                product_name=locked_products[item.product_id].name,
-                price=locked_products[item.product_id].price,
-                quantity=item.quantity,
-            )
-            for item in items
-        ])
+        OrderProduct.objects.bulk_create(
+            [
+                OrderProduct(
+                    order=order,
+                    product=locked_products[item.product_id],
+                    product_name=locked_products[item.product_id].name,
+                    price=locked_products[item.product_id].price,
+                    quantity=item.quantity,
+                )
+                for item in items
+            ]
+        )
 
         for item in items:
             product = locked_products[item.product_id]

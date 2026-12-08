@@ -1,7 +1,7 @@
 from django.urls import path
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 
-from .views import RegisterView, MeView, TopUpView
+from .views import MeView, RegisterView, TopUpView
 
 app_name = "users"
 

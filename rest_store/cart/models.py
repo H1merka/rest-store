@@ -1,7 +1,7 @@
-from django.db import models
-from products.models import Product
 from django.conf import settings
 from django.core.validators import MinValueValidator
+from django.db import models
+from products.models import Product
 
 
 class Cart(models.Model):
@@ -21,13 +21,18 @@ class Cart(models.Model):
 
 class CartProduct(models.Model):
     cart = models.ForeignKey(
-        Cart, on_delete=models.CASCADE, related_name="items",
+        Cart,
+        on_delete=models.CASCADE,
+        related_name="items",
     )
     product = models.ForeignKey(
-        Product, on_delete=models.CASCADE, related_name="cart_items",
+        Product,
+        on_delete=models.CASCADE,
+        related_name="cart_items",
     )
     quantity = models.PositiveIntegerField(
-        "Количество", validators=[MinValueValidator(1)],
+        "Количество",
+        validators=[MinValueValidator(1)],
     )
 
     def __str__(self):

@@ -1,7 +1,7 @@
 from django.db import transaction
+from products.models import Product
 from rest_framework.exceptions import ValidationError
 
-from products.models import Product
 from .models import Cart, CartProduct
 
 
@@ -19,7 +19,8 @@ def add_to_cart(user, product: Product, quantity: int) -> CartProduct:
     with transaction.atomic():
         cart = get_or_create_cart(user)
         item, created = CartProduct.objects.get_or_create(
-            cart=cart, product=product,
+            cart=cart,
+            product=product,
             defaults={"quantity": quantity},
         )
         if not created:
@@ -37,9 +38,7 @@ def update_cart_item(item: CartProduct, quantity) -> CartProduct:
     if not isinstance(quantity, int) or quantity < 1:
         raise ValidationError({"quantity": "Должно быть ≥ 1."})
     if quantity > item.product.stock:
-        raise ValidationError(
-            {"quantity": f"На складе только {item.product.stock}."}
-        )
+        raise ValidationError({"quantity": f"На складе только {item.product.stock}."})
     item.quantity = quantity
     item.save(update_fields=["quantity"])
     return item

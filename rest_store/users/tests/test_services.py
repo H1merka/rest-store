@@ -13,7 +13,8 @@ User = get_user_model()
 class UserModelTests(TestCase):
     def setUp(self):
         self.user = User.objects.create_user(
-            username="buyer", email="buyer@example.com",
+            username="buyer",
+            email="buyer@example.com",
             password="StrongPass123!",
         )
 
@@ -41,8 +42,10 @@ class UserModelTests(TestCase):
 class TopUpBalanceTests(TestCase):
     def setUp(self):
         self.user = User.objects.create_user(
-            username="buyer", email="buyer@example.com",
-            password="StrongPass123!", balance=Decimal("0.00"),
+            username="buyer",
+            email="buyer@example.com",
+            password="StrongPass123!",
+            balance=Decimal("0.00"),
         )
 
     def test_top_up_increases_balance(self):
@@ -64,7 +67,8 @@ class TopUpBalanceTests(TestCase):
         self.user.refresh_from_db()
         self.assertEqual(self.user.balance, Decimal("350.00"))
         self.assertEqual(
-            BalanceTransaction.objects.filter(user=self.user).count(), 2,
+            BalanceTransaction.objects.filter(user=self.user).count(),
+            2,
         )
 
     def test_top_up_zero_rejected(self):
@@ -83,8 +87,10 @@ class TopUpBalanceTests(TestCase):
 
     def test_top_up_isolation_between_users(self):
         other = User.objects.create_user(
-            username="other", email="other@example.com",
-            password="StrongPass123!", balance=Decimal("0.00"),
+            username="other",
+            email="other@example.com",
+            password="StrongPass123!",
+            balance=Decimal("0.00"),
         )
         top_up_balance(self.user, Decimal("100.00"))
         self.user.refresh_from_db()

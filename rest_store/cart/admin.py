@@ -1,4 +1,5 @@
 from django.contrib import admin
+
 from .models import Cart, CartProduct
 
 
@@ -8,6 +9,7 @@ class CartProductInline(admin.TabularInline):
     can_delete = False
     readonly_fields = ("product", "quantity")
 
+
 @admin.register(Cart)
 class CartAdmin(admin.ModelAdmin):
     list_display = ("id", "user")
@@ -15,4 +17,5 @@ class CartAdmin(admin.ModelAdmin):
     readonly_fields = ("user",)
     inlines = [CartProductInline]
 
-    def has_add_permission(self, request): return False
+    def has_add_permission(self, request):
+        return False

@@ -6,7 +6,10 @@ from .models import Cart, CartProduct
 class CartItemSerializer(serializers.ModelSerializer):
     product_name = serializers.CharField(source="product.name", read_only=True)
     price = serializers.DecimalField(
-        source="product.price", max_digits=10, decimal_places=2, read_only=True,
+        source="product.price",
+        max_digits=10,
+        decimal_places=2,
+        read_only=True,
     )
 
     class Meta:
@@ -23,7 +26,9 @@ class CartSerializer(serializers.ModelSerializer):
         fields = ("id", "items", "total")
 
     def get_total(self, obj) -> str:
-        return str(sum(
-            (i.product.price * i.quantity for i in obj.items.all()),
-            start=0,
-        ))
+        return str(
+            sum(
+                (i.product.price * i.quantity for i in obj.items.all()),
+                start=0,
+            )
+        )

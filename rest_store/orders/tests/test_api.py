@@ -1,13 +1,13 @@
 from decimal import Decimal
 
+from cart.services import add_to_cart
 from django.contrib.auth import get_user_model
 from django.urls import reverse
+from products.models import Product
 from rest_framework import status
 from rest_framework.test import APITestCase
 
-from cart.services import add_to_cart
 from orders.models import Order
-from products.models import Product
 
 User = get_user_model()
 
@@ -15,16 +15,23 @@ User = get_user_model()
 class OrderApiTestBase(APITestCase):
     def setUp(self):
         self.user = User.objects.create_user(
-            username="buyer", email="buyer@example.com",
-            password="pass12345", balance=Decimal("100000.00"),
+            username="buyer",
+            email="buyer@example.com",
+            password="pass12345",
+            balance=Decimal("100000.00"),
         )
         self.other_user = User.objects.create_user(
-            username="other", email="other@example.com",
-            password="pass12345", balance=Decimal("100000.00"),
+            username="other",
+            email="other@example.com",
+            password="pass12345",
+            balance=Decimal("100000.00"),
         )
         self.product = Product.objects.create(
-            name="Ноутбук", description="Хороший",
-            price=Decimal("50000.00"), stock=10, is_active=True,
+            name="Ноутбук",
+            description="Хороший",
+            price=Decimal("50000.00"),
+            stock=10,
+            is_active=True,
         )
 
 

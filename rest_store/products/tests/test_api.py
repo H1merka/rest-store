@@ -13,20 +13,29 @@ User = get_user_model()
 class ProductApiTestBase(APITestCase):
     def setUp(self):
         self.admin = User.objects.create_user(
-            username="admin", email="admin@example.com",
-            password="pass12345", is_staff=True,
+            username="admin",
+            email="admin@example.com",
+            password="pass12345",
+            is_staff=True,
         )
         self.user = User.objects.create_user(
-            username="buyer", email="buyer@example.com",
+            username="buyer",
+            email="buyer@example.com",
             password="pass12345",
         )
         self.product = Product.objects.create(
-            name="Ноутбук", description="Хороший",
-            price=Decimal("50000.00"), stock=10, is_active=True,
+            name="Ноутбук",
+            description="Хороший",
+            price=Decimal("50000.00"),
+            stock=10,
+            is_active=True,
         )
         self.product2 = Product.objects.create(
-            name="Мышь", description="Простая",
-            price=Decimal("1000.00"), stock=5, is_active=True,
+            name="Мышь",
+            description="Простая",
+            price=Decimal("1000.00"),
+            stock=5,
+            is_active=True,
         )
         self.list_url = reverse("products:product-list")
         self.detail_url = reverse("products:product-detail", args=[self.product.pk])
@@ -62,8 +71,15 @@ class ProductListApiTests(ProductApiTestBase):
     def test_list_contains_expected_fields(self):
         response = self.client.get(self.list_url)
         item = response.data[0]
-        for field in ("id", "name", "description", "price",
-                      "stock", "is_active", "created_at"):
+        for field in (
+            "id",
+            "name",
+            "description",
+            "price",
+            "stock",
+            "is_active",
+            "created_at",
+        ):
             self.assertIn(field, item)
 
     def test_anonymous_can_retrieve(self):
@@ -124,14 +140,16 @@ class ProductCreateApiTests(ProductApiTestBase):
     def test_admin_create_negative_price_rejected(self):
         self.client.force_authenticate(self.admin)
         response = self.client.post(
-            self.list_url, self._payload(price="-10.00"),
+            self.list_url,
+            self._payload(price="-10.00"),
         )
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
 
     def test_admin_create_negative_stock_rejected(self):
         self.client.force_authenticate(self.admin)
         response = self.client.post(
-            self.list_url, self._payload(stock=-1),
+            self.list_url,
+            self._payload(stock=-1),
         )
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
 

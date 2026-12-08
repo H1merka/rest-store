@@ -15,10 +15,11 @@ class OrderViewSet(
     serializer_class = OrderSerializer
 
     def get_queryset(self):
-        return (Order.objects
-                .filter(user=self.request.user)
-                .prefetch_related("items")
-                .order_by("-created_at"))
+        return (
+            Order.objects.filter(user=self.request.user)
+            .prefetch_related("items")
+            .order_by("-created_at")
+        )
 
     def create(self, request, *args, **kwargs):
         order = checkout(request.user)

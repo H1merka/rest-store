@@ -1,16 +1,16 @@
 from decimal import Decimal
 from unittest.mock import patch
 
-from django.contrib.auth import get_user_model
-from django.test import TestCase
-from rest_framework.exceptions import ValidationError
-
 from cart.models import Cart, CartProduct
 from cart.services import add_to_cart
+from django.contrib.auth import get_user_model
+from django.test import TestCase
+from products.models import Product
+from rest_framework.exceptions import ValidationError
+from users.models import BalanceTransaction
+
 from orders.models import Order, OrderProduct
 from orders.services import checkout
-from products.models import Product
-from users.models import BalanceTransaction
 
 User = get_user_model()
 
@@ -18,16 +18,24 @@ User = get_user_model()
 class CheckoutTestBase(TestCase):
     def setUp(self):
         self.user = User.objects.create_user(
-            username="buyer", email="buyer@example.com",
-            password="pass12345", balance=Decimal("100000.00"),
+            username="buyer",
+            email="buyer@example.com",
+            password="pass12345",
+            balance=Decimal("100000.00"),
         )
         self.product = Product.objects.create(
-            name="Ноутбук", description="Хороший",
-            price=Decimal("50000.00"), stock=10, is_active=True,
+            name="Ноутбук",
+            description="Хороший",
+            price=Decimal("50000.00"),
+            stock=10,
+            is_active=True,
         )
         self.product2 = Product.objects.create(
-            name="Мышь", description="Простая",
-            price=Decimal("1000.00"), stock=5, is_active=True,
+            name="Мышь",
+            description="Простая",
+            price=Decimal("1000.00"),
+            stock=5,
+            is_active=True,
         )
         self.notify_patcher = patch("orders.services.notify_order_created")
         self.notify_mock = self.notify_patcher.start()
@@ -37,8 +45,9 @@ class CheckoutTestBase(TestCase):
 class CheckoutSuccessTests(CheckoutTestBase):
     def setUp(self):
         super().setUp()
-        add_to_cart(self.user, self.product, 2)   
+        add_to_cart(self.user, self.product, 2)
         from cart.models import CartProduct
+
         CartProduct.objects.filter(cart__user=self.user).delete()
         add_to_cart(self.user, self.product, 1)
         add_to_cart(self.user, self.product2, 2)
@@ -132,7 +141,7 @@ class CheckoutInsufficientBalanceTests(CheckoutTestBase):
         super().setUp()
         self.user.balance = Decimal("1000.00")
         self.user.save()
-        add_to_cart(self.user, self.product, 1)   
+        add_to_cart(self.user, self.product, 1)
 
     def test_raise_when_balance_too_low(self):
         with self.assertRaises(ValidationError):
@@ -220,7 +229,7 @@ class CheckoutEdgeCasesTests(CheckoutTestBase):
         self.assertEqual(self.user.balance, Decimal("0.00"))
 
     def test_exact_stock_allowed(self):
-        add_to_cart(self.user, self.product, 10) 
+        add_to_cart(self.user, self.product, 10)
         order = checkout(self.user)
         self.product.refresh_from_db()
         self.assertEqual(self.product.stock, 0)
@@ -235,11 +244,13 @@ class CheckoutEdgeCasesTests(CheckoutTestBase):
 
     def test_checkout_does_not_touch_other_users_cart(self):
         other = User.objects.create_user(
-            username="other", email="other@example.com",
-            password="pass12345", balance=Decimal("0.00"),
+            username="other",
+            email="other@example.com",
+            password="pass12345",
+            balance=Decimal("0.00"),
         )
-        add_to_cart(other, self.product, 2)         
-        add_to_cart(self.user, self.product, 1)     
+        add_to_cart(other, self.product, 2)
+        add_to_cart(self.user, self.product, 1)
 
         checkout(self.user)
 

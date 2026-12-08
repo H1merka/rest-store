@@ -48,7 +48,9 @@ class RegisterApiTests(APITestCase):
 
     def test_duplicate_email_rejected(self):
         User.objects.create_user(
-            username="other", email="newbie@example.com", password="x",
+            username="other",
+            email="newbie@example.com",
+            password="x",
         )
         response = self.client.post(self.url, self._payload())
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
@@ -61,7 +63,8 @@ class RegisterApiTests(APITestCase):
 
     def test_common_password_rejected(self):
         response = self.client.post(
-            self.url, self._payload(password="password"),
+            self.url,
+            self._payload(password="password"),
         )
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
 
@@ -80,9 +83,13 @@ class RegisterApiTests(APITestCase):
 
     def test_user_can_login_after_register(self):
         self.client.post(self.url, self._payload())
-        login = self.client.post(reverse("users:login"), {
-            "username": "newbie", "password": "StrongPass123!",
-        })
+        login = self.client.post(
+            reverse("users:login"),
+            {
+                "username": "newbie",
+                "password": "StrongPass123!",
+            },
+        )
         self.assertEqual(login.status_code, status.HTTP_200_OK)
         self.assertIn("access", login.data)
 
@@ -91,53 +98,79 @@ class LoginApiTests(APITestCase):
     def setUp(self):
         self.url = reverse("users:login")
         self.user = User.objects.create_user(
-            username="buyer", email="buyer@example.com",
+            username="buyer",
+            email="buyer@example.com",
             password="StrongPass123!",
         )
 
     def test_login_returns_tokens(self):
-        response = self.client.post(self.url, {
-            "username": "buyer", "password": "StrongPass123!",
-        })
+        response = self.client.post(
+            self.url,
+            {
+                "username": "buyer",
+                "password": "StrongPass123!",
+            },
+        )
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertIn("access", response.data)
         self.assertIn("refresh", response.data)
 
     def test_login_wrong_password(self):
-        response = self.client.post(self.url, {
-            "username": "buyer", "password": "Wrong",
-        })
+        response = self.client.post(
+            self.url,
+            {
+                "username": "buyer",
+                "password": "Wrong",
+            },
+        )
         self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
 
     def test_login_unknown_user(self):
-        response = self.client.post(self.url, {
-            "username": "ghost", "password": "StrongPass123!",
-        })
+        response = self.client.post(
+            self.url,
+            {
+                "username": "ghost",
+                "password": "StrongPass123!",
+            },
+        )
         self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
 
     def test_login_inactive_user_rejected(self):
         self.user.is_active = False
         self.user.save()
-        response = self.client.post(self.url, {
-            "username": "buyer", "password": "StrongPass123!",
-        })
+        response = self.client.post(
+            self.url,
+            {
+                "username": "buyer",
+                "password": "StrongPass123!",
+            },
+        )
         self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
 
     def test_token_refresh(self):
-        login = self.client.post(self.url, {
-            "username": "buyer", "password": "StrongPass123!",
-        })
+        login = self.client.post(
+            self.url,
+            {
+                "username": "buyer",
+                "password": "StrongPass123!",
+            },
+        )
         refresh = login.data["refresh"]
         response = self.client.post(
-            reverse("users:token-refresh"), {"refresh": refresh},
+            reverse("users:token-refresh"),
+            {"refresh": refresh},
         )
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertIn("access", response.data)
 
     def test_access_token_grants_api_access(self):
-        login = self.client.post(self.url, {
-            "username": "buyer", "password": "StrongPass123!",
-        })
+        login = self.client.post(
+            self.url,
+            {
+                "username": "buyer",
+                "password": "StrongPass123!",
+            },
+        )
         access = login.data["access"]
         self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {access}")
         response = self.client.get(reverse("users:me"))
@@ -153,8 +186,10 @@ class MeApiTests(APITestCase):
     def setUp(self):
         self.url = reverse("users:me")
         self.user = User.objects.create_user(
-            username="buyer", email="buyer@example.com",
-            password="StrongPass123!", balance=Decimal("1000.00"),
+            username="buyer",
+            email="buyer@example.com",
+            password="StrongPass123!",
+            balance=Decimal("1000.00"),
         )
 
     def test_requires_auth(self):
@@ -171,9 +206,13 @@ class MeApiTests(APITestCase):
 
     def test_update_names(self):
         self.client.force_authenticate(self.user)
-        response = self.client.patch(self.url, {
-            "first_name": "Пётр", "last_name": "Петров",
-        })
+        response = self.client.patch(
+            self.url,
+            {
+                "first_name": "Пётр",
+                "last_name": "Петров",
+            },
+        )
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.user.refresh_from_db()
         self.assertEqual(self.user.first_name, "Пётр")
@@ -196,8 +235,10 @@ class TopUpApiTests(APITestCase):
     def setUp(self):
         self.url = reverse("users:top-up")
         self.user = User.objects.create_user(
-            username="buyer", email="buyer@example.com",
-            password="StrongPass123!", balance=Decimal("0.00"),
+            username="buyer",
+            email="buyer@example.com",
+            password="StrongPass123!",
+            balance=Decimal("0.00"),
         )
 
     def test_requires_auth(self):
@@ -236,8 +277,10 @@ class TopUpApiTests(APITestCase):
 
     def test_top_up_only_affects_current_user(self):
         other = User.objects.create_user(
-            username="other", email="other@example.com",
-            password="StrongPass123!", balance=Decimal("0.00"),
+            username="other",
+            email="other@example.com",
+            password="StrongPass123!",
+            balance=Decimal("0.00"),
         )
         self.client.force_authenticate(self.user)
         self.client.post(self.url, {"amount": "500.00"})
@@ -252,5 +295,6 @@ class TopUpApiTests(APITestCase):
         self.user.refresh_from_db()
         self.assertEqual(self.user.balance, Decimal("350.00"))
         self.assertEqual(
-            BalanceTransaction.objects.filter(user=self.user).count(), 2,
+            BalanceTransaction.objects.filter(user=self.user).count(),
+            2,
         )

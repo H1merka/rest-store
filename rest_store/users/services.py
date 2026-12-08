@@ -3,7 +3,7 @@ from decimal import Decimal
 from django.db import transaction
 from rest_framework.exceptions import ValidationError
 
-from .models import User, BalanceTransaction
+from .models import BalanceTransaction, User
 
 
 def top_up_balance(user: User, amount: Decimal) -> User:
