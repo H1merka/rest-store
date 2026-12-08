@@ -113,12 +113,15 @@ class OrderListApiTests(OrderApiTestBase):
 
     def test_own_orders_listed(self):
         self.client.force_authenticate(self.user)
+
         add_to_cart(self.user, self.product, 1)
-        self.client.post(self.url)
-        add_to_cart(self.user, self.product, 2)
-        self.client.post(self.url)
+        self.client.post(self.url)                 
+
+        add_to_cart(self.user, self.product, 1)    
+        self.client.post(self.url)                 
 
         response = self.client.get(self.url)
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(len(response.data), 2)
 
 
@@ -147,6 +150,8 @@ class OrderRetrieveApiTests(OrderApiTestBase):
         self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
 
     def test_read_only_fields_ignored_on_create(self):
+        self.user.balance = Decimal("50000.00")
+        self.user.save()
         add_to_cart(self.user, self.product, 1)
         response = self.client.post(
             reverse("orders:order-list"),

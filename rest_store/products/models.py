@@ -8,7 +8,7 @@ class Product(models.Model):
     price = models.DecimalField(
         "Цена", max_digits=10, decimal_places=2, validators=[MinValueValidator(0)]
     )
-    stock = models.IntegerField("Остаток на складе", default=0)
+    stock = models.PositiveIntegerField("Остаток на складе", default=0)
     is_active = models.BooleanField("Активен", default=True)
     created_at = models.DateTimeField("Время создания", auto_now_add=True)
 

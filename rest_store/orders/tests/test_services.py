@@ -229,6 +229,8 @@ class CheckoutEdgeCasesTests(CheckoutTestBase):
         self.assertEqual(self.user.balance, Decimal("0.00"))
 
     def test_exact_stock_allowed(self):
+        self.user.balance = Decimal("500000.00")
+        self.user.save()
         add_to_cart(self.user, self.product, 10)
         order = checkout(self.user)
         self.product.refresh_from_db()

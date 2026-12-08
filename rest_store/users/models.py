@@ -3,6 +3,11 @@ from django.db import models
 
 
 class User(AbstractUser):
+    email = models.EmailField(
+        "Электронная почта",
+        unique=True,
+        blank=False,
+    )
     balance = models.DecimalField("Баланс", max_digits=12, decimal_places=2, default=0)
 
     class Meta:

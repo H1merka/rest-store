@@ -40,7 +40,9 @@ class CartItemViewSet(viewsets.ModelViewSet):
         )
 
     def partial_update(self, request, *args, **kwargs):
-        item = self.get_object()
-        new_qty = request.data.get("quantity")
-        item = update_cart_item(item, new_qty)
-        return Response(CartItemSerializer(item).data)
+        instance = self.get_object()
+        serializer = self.get_serializer(instance, data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        quantity = serializer.validated_data.get("quantity", instance.quantity)
+        instance = update_cart_item(instance, quantity)
+        return Response(CartItemSerializer(instance).data)
