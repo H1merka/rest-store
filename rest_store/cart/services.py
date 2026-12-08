@@ -31,3 +31,15 @@ def add_to_cart(user, product: Product, quantity: int) -> CartProduct:
             item.quantity = new_qty
             item.save(update_fields=["quantity"])
     return item
+
+
+def update_cart_item(item: CartProduct, quantity) -> CartProduct:
+    if not isinstance(quantity, int) or quantity < 1:
+        raise ValidationError({"quantity": "Должно быть ≥ 1."})
+    if quantity > item.product.stock:
+        raise ValidationError(
+            {"quantity": f"На складе только {item.product.stock}."}
+        )
+    item.quantity = quantity
+    item.save(update_fields=["quantity"])
+    return item
